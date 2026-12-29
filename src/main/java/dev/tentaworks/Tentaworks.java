@@ -16,6 +16,7 @@ import dev.tentaworks.registry.TentaworksBlocks;
 import dev.tentaworks.registry.TentaworksCreativeTabs;
 import dev.tentaworks.registry.TentaworksDataComponents;
 import dev.tentaworks.registry.TentaworksDisplaySources;
+import dev.tentaworks.registry.TentaworksEntities;
 import dev.tentaworks.registry.TentaworksItems;
 import dev.tentaworks.registry.TentaworksLang;
 import dev.tentaworks.registry.TentaworksRecipes;
@@ -44,6 +45,7 @@ public class Tentaworks {
                 .andThen(TooltipModifier.mapNull(KineticStats.create(item))));
         TentaworksDataComponents.register(modBus);
         TentaworksAttachments.register(modBus);
+        TentaworksEntities.register(modBus);
         TentaworksRecipes.register(modBus);
         TentaworksTriggers.register(modBus);
         TentaworksDisplaySources.init();

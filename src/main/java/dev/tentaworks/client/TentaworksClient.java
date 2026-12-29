@@ -4,16 +4,19 @@ import dev.tentaworks.TentaworksIds;
 import dev.tentaworks.client.ponder.TentaworksPonderPlugin;
 import dev.tentaworks.compat.curios.CuriosClient;
 import dev.tentaworks.config.TentaworksClientConfig;
+import dev.tentaworks.registry.TentaworksEntities;
 import dev.tentaworks.rig.RigSide;
 import dev.tentaworks.rig.RigState;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -21,6 +24,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 public class TentaworksClient {
     public TentaworksClient(IEventBus modBus, ModContainer container) {
         modBus.addListener(RigItemDecorator::register);
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(TentaworksEntities.CARRIER.get(), NoopRenderer::new));
         container.registerConfig(ModConfig.Type.CLIENT, TentaworksClientConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, (mc, parent) -> new ConfigurationScreen(container, parent));
         PonderIndex.addPlugin(new TentaworksPonderPlugin());

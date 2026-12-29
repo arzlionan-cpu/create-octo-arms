@@ -35,6 +35,7 @@ public final class TentaworksIds {
     public static final String FAR_USE_REACH = "far_use_reach";
     public static final String FAR_USE_ENTITY = "far_use_entity";
     public static final String ACTUATOR_HEAVY = "actuator_heavy";
+    public static final String CARRIER = "carrier";
 
     private TentaworksIds() {
     }

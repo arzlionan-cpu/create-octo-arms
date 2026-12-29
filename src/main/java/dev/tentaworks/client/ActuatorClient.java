@@ -346,7 +346,7 @@ public final class ActuatorClient {
         else if (aim instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) {
             if (ShipFrames.get().isPlot(player.level(), b.getBlockPos())) PacketDistributor.sendToServer(RigGrabPacket.ship(b.getBlockPos(), b.getDirection()));
         } else if (Actuators.ready(player) && aim(player, ActuatorReach.pickRange(TentacleRigItem.reach(player)) + ActuatorSight.MISS_PAST) instanceof EntityHitResult e
-                && e.getEntity() instanceof LivingEntity && !(e.getEntity() instanceof Player)) {
+                && e.getEntity() instanceof LivingEntity) {
             refused(player, Grab.refusalKey(GrabRule.Verdict.TOO_FAR));
         } else if (Actuators.furled(player)) {
             refused(player, Grab.FURLED);
@@ -365,7 +365,7 @@ public final class ActuatorClient {
     }
 
     private static Affordance affordance(LocalPlayer player) {
-        if (!Actuators.ready(player)) return Affordance.NONE;
+        if (!Actuators.ready(player) || player.getVehicle() instanceof dev.tentaworks.rig.Carrier) return Affordance.NONE;
         double reach = TentacleRigItem.reach(player);
         boolean main = player.getMainHandItem().isEmpty(), off = player.getOffhandItem().isEmpty();
         HitResult aim = target(player);
@@ -399,7 +399,10 @@ public final class ActuatorClient {
         return new Affordance(v == GrabRule.Verdict.TWO_HANDS ? Affordance.Kind.TWO_HANDS : Affordance.Kind.HANDS_FULL, HoldArm.NONE, v);
     }
 
+    /** Held by someone, or holding someone itself (a carried player cannot be grabbed). */
     private static boolean heldByAnyone(Entity e) {
+        State own = STATES.get(e.getId());
+        if (own != null && own.holding()) return true;
         for (State s : STATES.values()) if (s.heldId() == e.getId()) return true;
         return false;
     }

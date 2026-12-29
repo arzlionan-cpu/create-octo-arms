@@ -10,9 +10,11 @@ import dev.tentaworks.rig.RigTier;
 import dev.tentaworks.rig.TentacleRigItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 
@@ -54,14 +56,14 @@ public final class TentaworksItems {
     public static final ItemEntry<TentacleRigItem> COPPER_TENTACLE_RIG = REGISTRATE
             .item(TentaworksIds.COPPER_TENTACLE_RIG, p -> new TentacleRigItem(AllArmorMaterials.COPPER, p,
                     create("copper_diving"), COPPER_TENTACLE_RIG_PLACEABLE, RigTier.COPPER))
-            .properties(p -> p.durability(ArmorItem.Type.CHESTPLATE.getDurability(7)))
+            .properties(p -> p.durability(ArmorItem.Type.CHESTPLATE.getDurability(7)).component(DataComponents.UNBREAKABLE, new Unbreakable(true)))
             .model((c, p) -> p.withExistingParent(c.getName(), p.modLoc("block/copper_tentacle_rig_item")))
             .tag(AllTags.AllItemTags.PRESSURIZED_AIR_SOURCES.tag, ItemTags.CHEST_ARMOR, RIG_ENCHANTABLE, CURIOS_BACK)
             .register();
     public static final ItemEntry<TentacleRigItem.Layered> NETHERITE_TENTACLE_RIG = REGISTRATE
             .item(TentaworksIds.NETHERITE_TENTACLE_RIG, p -> new TentacleRigItem.Layered(ArmorMaterials.NETHERITE, p,
                     create("netherite_diving"), NETHERITE_TENTACLE_RIG_PLACEABLE, RigTier.NETHERITE))
-            .properties(p -> p.fireResistant().durability(ArmorItem.Type.CHESTPLATE.getDurability(37)))
+            .properties(p -> p.fireResistant().durability(ArmorItem.Type.CHESTPLATE.getDurability(37)).component(DataComponents.UNBREAKABLE, new Unbreakable(true)))
             .model((c, p) -> p.withExistingParent(c.getName(), p.modLoc("block/netherite_tentacle_rig_item")))
             .tag(AllTags.AllItemTags.PRESSURIZED_AIR_SOURCES.tag, ItemTags.CHEST_ARMOR, RIG_ENCHANTABLE, CURIOS_BACK)
             .register();
