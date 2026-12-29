@@ -161,6 +161,8 @@ public final class Grab {
         @Nullable Vec3 seatLook;
         int far;
         @Nullable ArmorStand carrier;
+        /** Height of the rider's feet above the carrier stand, measured on the server each tick (0 until the first ride). */
+        double riderOffset;
         int startedTick;
         Vec3 centre;
         ShipBody ship;
@@ -554,13 +556,13 @@ public final class Grab {
      * A held player rides an invisible armor stand that the server moves each tick ({@link #holdMob}). A player's own
      * position is driven by their client, so a plain position would be overwritten; a ride is kept by the game, and the player can
      * still attack and use items while riding. The stand is invisible, invulnerable, without gravity and without physics. Its
-     * riding offset is subtracted when it is placed, so the rider's feet stay at the target's feet.
+     * placement subtracts the rider's measured offset each tick, so the rider's feet stay at the target's feet.
      */
     private static ArmorStand carrier(ServerPlayer wearer, Entity target) {
         ArmorStand stand = new ArmorStand(EntityType.ARMOR_STAND, wearer.level());
-        stand.setPos(target.getX(), target.getY() - stand.getPassengersRidingOffset(), target.getZ());
+        stand.setPos(target.position());
         stand.setInvisible(true);
-        stand.setNoPhysics(true);
+        stand.noPhysics = true;
         stand.setNoGravity(true);
         stand.setNoBasePlate(true);
         stand.setInvulnerable(true);
@@ -1077,7 +1079,8 @@ public final class Grab {
         }
         if (h.carrier != null) {
             if (t.getVehicle() != h.carrier) t.startRiding(h.carrier, true);
-            h.carrier.setPos(to.x, to.y - h.carrier.getPassengersRidingOffset(), to.z);
+            else h.riderOffset = t.getY() - h.carrier.getY();
+            h.carrier.setPos(to.x, to.y - h.riderOffset, to.z);
             ((ServerLevel) level).getChunkSource().broadcast(h.carrier, new ClientboundTeleportEntityPacket(h.carrier));
         } else {
             t.setPos(to.x, to.y, to.z);
