@@ -153,6 +153,7 @@ public final class TentaworksLang {
         REGISTRATE.addRawLang(gui + "title", "Rig Settings: %s");
         REGISTRATE.addRawLang(gui + "standing_height", "Standing Height");
         REGISTRATE.addRawLang(gui + "standing_height.hint", "How high the Rig lifts you above the floor on activation");
+        REGISTRATE.addRawLang("tentaworks.grab.held_by", "%s is holding you");
         REGISTRATE.addRawLang(gui + "speed", "Speed");
         REGISTRATE.addRawLang(gui + "speed.hint", "How fast the Rig carries you while Active");
         REGISTRATE.addRawLang(gui + "activation", "Activation");

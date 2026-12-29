@@ -27,6 +27,8 @@ public final class TentaworksConfig {
     public static final ModConfigSpec.BooleanValue GRAB_SHIPS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> GRAB_DENIED;
     public static final ModConfigSpec.DoubleValue GRAB_MAX_HEARTS;
+    public static final ModConfigSpec.BooleanValue GRAB_PLAYERS;
+    public static final ModConfigSpec.DoubleValue GRAB_PLAYER_MAX_SECONDS;
     public static final ModConfigSpec.DoubleValue GRAB_MASS_CAP_COPPER;
     public static final ModConfigSpec.DoubleValue GRAB_MASS_CAP_NETHERITE;
     public static final ModConfigSpec.DoubleValue GRAB_THROW_SPEED_COPPER;
@@ -82,6 +84,10 @@ public final class TentaworksConfig {
                 .translation(t + "grab.denied").defineListAllowEmpty("denied", GrabDeny.DEFAULTS, () -> GrabDeny.NEW_ENTRY, GrabDeny::valid);
         GRAB_MAX_HEARTS = b.comment("Mobs with more max health than this many hearts cannot be Grabbed (1 heart = 2 health). 0: no limit")
                 .translation(t + "grab.maxHearts").defineInRange("maxHearts", 50.0, 0.0, 1.0E6);
+        GRAB_PLAYERS = b.comment("Players may be Grabbed and carried on the Actuators. Off: a Grab on a player is refused")
+                .translation(t + "grab.players").define("players", true);
+        GRAB_PLAYER_MAX_SECONDS = b.comment("Longest a player may be held, in seconds; the hold ends after it. 0: no limit")
+                .translation(t + "grab.playerMaxSeconds").defineInRange("playerMaxSeconds", 0.0, 0.0, 1.0E4);
         b.translation(t + "grab.massCap").push("massCap");
         GRAB_MASS_CAP_COPPER = b.comment("Heaviest Ship a Copper Rig can Grab, Sable mass").translation(t + "grab.massCap.copper").defineInRange("copper", 2000.0, 0.0, 1.0E6);
         GRAB_MASS_CAP_NETHERITE = b.comment("Heaviest Ship a Netherite Rig can Grab, Sable mass").translation(t + "grab.massCap.netherite").defineInRange("netherite", 6000.0, 0.0, 1.0E6);

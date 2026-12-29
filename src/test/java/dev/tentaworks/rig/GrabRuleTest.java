@@ -6,6 +6,9 @@ import dev.tentaworks.rig.GrabRule.Verdict;
 import net.minecraft.world.entity.EntityType;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +37,7 @@ class GrabRuleTest {
         Target pig = mob(0.9, 0.9, 10, 2);
         assertEquals(Verdict.LIGHT, check(pig));
         assertEquals(Verdict.GONE, check(new Target(false, true, false, false, false, false, false, 0, 0, 0, false, Double.MAX_VALUE, false)));
-        assertEquals(Verdict.PLAYER, check(new Target(true, false, true, false, false, false, false, 20, 0.6, 1.8, false, 2, true)));
+        assertEquals(Verdict.LIGHT, check(new Target(true, false, true, false, false, false, false, 20, 0.6, 1.8, false, 2, true)));
         assertEquals(Verdict.NOT_LIVING, check(new Target(false, false, false, false, false, false, false, 0, 0.5, 0.5, false, 2, true)));
         assertEquals(Verdict.BOSS, check(new Target(true, false, false, false, false, true, false, 20, 0.9, 0.9, false, 2, true)));
         assertEquals(Verdict.DENIED, check(new Target(true, false, false, false, false, false, true, 20, 0.9, 0.9, false, 2, true)));
@@ -209,5 +212,12 @@ class GrabRuleTest {
         assertTrue(GrabRule.throwsOnAttack(false, true), "the Grab key held: Throw even with an item");
         assertTrue(GrabRule.throwsOnAttack(true, true));
         assertFalse(GrabRule.throwsOnAttack(false, false), "an item in the main hand: the plain attack is the item's");
+    }
+
+    @Test
+    void holdingAndCarriedWearersCannotStartAGrab() {
+        assertTrue(GrabRule.canHold(false, false));
+        assertFalse(GrabRule.canHold(true, false));
+        assertFalse(GrabRule.canHold(false, true));
     }
 }

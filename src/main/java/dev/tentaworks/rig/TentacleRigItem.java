@@ -92,15 +92,15 @@ public class TentacleRigItem extends BacktankItem {
         return stack.is(Items.ENCHANTED_BOOK) || enchantment.value().isSupportedItem(stack);
     }
 
-    /** Elytra-style: at 1 durability the Rig cannot be Activated (an Active one Sets Down) until repaired. */
+    /** The Rig has no durability to run out: it is never worn out, so it can always be Activated. */
     public static boolean wornOut(ItemStack stack) {
-        return stack.isDamageableItem() && stack.getDamageValue() >= stack.getMaxDamage() - 1;
+        return false;
     }
 
-    /** The Rig never breaks: wear stops at 1 durability, so Air, enchantments and Rig Settings stay with it. */
+    /** The Rig takes no wear at all: hits and Back Slot wear do nothing to it, so it can never break or wear out. */
     @Override
     public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, @Nullable T entity, Consumer<Item> onBroken) {
-        return amount <= 0 ? amount : Math.max(0, Math.min(amount, stack.getMaxDamage() - 1 - stack.getDamageValue()));
+        return 0;
     }
 
     @Override

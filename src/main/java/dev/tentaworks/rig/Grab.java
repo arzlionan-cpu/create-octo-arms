@@ -1,6 +1,7 @@
 package dev.tentaworks.rig;
 
 import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
+import com.mojang.logging.LogUtils;
 import dev.tentaworks.TentaworksIds;
 import dev.tentaworks.compat.Frame;
 import dev.tentaworks.compat.ShipBody;
@@ -15,6 +16,7 @@ import dev.tentaworks.registry.TentaworksLang;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -33,6 +35,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
@@ -43,6 +46,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.AABB;
@@ -52,10 +56,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -65,9 +71,11 @@ import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -113,6 +121,10 @@ import java.util.function.Consumer;
 public final class Grab {
     public static final int START_EVERY = 5;
     public static final int CALM_TICKS = 20;
+    /** The tag on the invisible stand a held player rides on; the mount listener keeps the player on it while the hold lasts. */
+    static final String CARRIER_TAG = "tentaworks_carrier";
+    /** Ticks between sweeps for stale carrier stands. */
+    private static final int SWEEP_EVERY = 100;
     public static final TagKey<EntityType<?>> BOSSES = TagKey.create(Registries.ENTITY_TYPE, TentaworksIds.id(TentaworksIds.BOSSES));
     static final double SHIP_GAIN = 10.0;
     static final double SHIP_MAX_SPEED = 30.0;
@@ -121,6 +133,7 @@ public final class Grab {
     public static final String FURLED = TentaworksLang.refusalKey(TentaworksLang.GRAB, "furled");
     static final int TURNS_PER_TICK = 2;
     private static final ResourceLocation HEAVY_ID = TentaworksIds.id(TentaworksIds.ACTUATOR_HEAVY);
+    private static final Logger LOG = LogUtils.getLogger();
     private static final Map<UUID, Held> HOLDS = new HashMap<>();
     private static final Map<UUID, Integer> STARTED = new HashMap<>();
     private static final Map<Entity, Vec3> SENT = new WeakHashMap<>();
@@ -147,6 +160,8 @@ public final class Grab {
         @Nullable Vec3 seatEye;
         @Nullable Vec3 seatLook;
         int far;
+        @Nullable ArmorStand carrier;
+        int startedTick;
         Vec3 centre;
         ShipBody ship;
         Level level;
@@ -204,6 +219,11 @@ public final class Grab {
         });
         NeoForge.EVENT_BUS.addListener((AttackEntityEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getTarget() == target(p) && p.getMainHandItem().isEmpty()) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> sweepCarriers(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((EntityMountEvent e) -> {
+            if (e.isDismounting() && e.getEntityBeingMounted() instanceof ArmorStand stand && stand.getTags().contains(CARRIER_TAG))
+                e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) release(p, "stop", null);
@@ -468,7 +488,7 @@ public final class Grab {
 
     /** Why this wearer cannot Grab now ("" silently), or null. */
     private static @Nullable String wearerRefusal(ServerPlayer wearer) {
-        if (holding(wearer) || wearer.isSpectator() || !wearer.isAlive() || !Actuators.fitted(wearer) || !rated(wearer)) return "";
+        if (!GrabRule.canHold(carried(wearer), holding(wearer)) || wearer.isSpectator() || !wearer.isAlive() || !Actuators.fitted(wearer) || !rated(wearer)) return "";
         if (Actuators.furled(wearer)) return "furled";
         return RigAir.has(wearer) ? null : "no_air";
     }
@@ -492,6 +512,8 @@ public final class Grab {
         String why = wearerRefusal(wearer);
         GrabRule.Verdict verdict = null;
         HoldArm arm = HoldArm.NONE;
+        if (target == wearer) why = key(GrabRule.Verdict.OWN);
+        if (why == null && target instanceof Player && !TentaworksConfig.value(TentaworksConfig.GRAB_PLAYERS)) why = key(GrabRule.Verdict.PLAYER);
         if (why == null) {
             verdict = GrabRule.check(facts(wearer, target), rules(wearer));
             if (!verdict.ok()) why = verdict == GrabRule.Verdict.GONE ? "" : key(verdict);
@@ -502,10 +524,17 @@ public final class Grab {
         }
         if (why == null && claimed(wearer, target, arm == HoldArm.OFF ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND)) why = "claimed";
         if (why != null) {
+            if (target instanceof Player) LOG.info("Grab: {} refused to grab player {} ({})", wearer.getName().getString(), target.getName().getString(), why);
             refuse(wearer, target, why, -1);
             return;
         }
         Held h = new Held(target, verdict == GrabRule.Verdict.HEAVY, arm);
+        if (target instanceof Player) {
+            h.carrier = carrier(wearer, target);
+            h.startedTick = wearer.tickCount;
+            LOG.info("Grab: {} grabbed player {}", wearer.getName().getString(), target.getName().getString());
+            if (target instanceof ServerPlayer held) held.displayClientMessage(Component.translatable("tentaworks.grab.held_by", wearer.getDisplayName()), true);
+        }
         target.setDeltaMovement(Vec3.ZERO);
         target.resetFallDistance();
         target.removeData(TentaworksAttachments.THROWN);
@@ -519,6 +548,59 @@ public final class Grab {
         listener.accept(new Event(wearer, "start", target, key(verdict), verdict.actuators(), 0, -1));
         changed(wearer);
         if (target instanceof Blaze) RigEvents.fire(wearer, RigEvents.GRAB_BLAZE, 1);
+    }
+
+    /**
+     * A held player rides an invisible, zero-size armor stand that the server moves each tick ({@link #holdMob}). A player's own
+     * position is driven by their client, so a plain position would be overwritten; a ride is kept by the game, and the player can
+     * still attack and use items while riding. The stand is a marker: no hitbox, invulnerable, no gravity.
+     */
+    private static ArmorStand carrier(ServerPlayer wearer, Entity target) {
+        ArmorStand stand = new ArmorStand(EntityType.ARMOR_STAND, wearer.level());
+        stand.setPos(target.position());
+        stand.setInvisible(true);
+        stand.setMarker(true);
+        stand.setNoGravity(true);
+        stand.setNoBasePlate(true);
+        stand.setInvulnerable(true);
+        stand.addTag(CARRIER_TAG);
+        wearer.level().addFreshEntity(stand);
+        target.startRiding(stand, true);
+        return stand;
+    }
+
+    /** Whether a held player has been held longer than the Server Config's limit ({@code grab.playerMaxSeconds}; 0: no limit). */
+    private static boolean overTime(ServerPlayer wearer, Held h) {
+        double max = TentaworksConfig.value(TentaworksConfig.GRAB_PLAYER_MAX_SECONDS);
+        return max > 0 && wearer.tickCount - h.startedTick > max * 20;
+    }
+
+    /**
+     * Removes carrier stands that no hold uses any more, such as those a crash left in the world: their riders are let off.
+     * Runs at start and every {@value #SWEEP_EVERY} ticks.
+     */
+    private static void sweepCarriers(MinecraftServer server) {
+        Set<Entity> live = new HashSet<>();
+        for (Held h : HOLDS.values()) if (h.carrier != null) live.add(h.carrier);
+        for (ServerLevel level : server.getAllLevels()) {
+            for (ArmorStand stand : level.getEntities(EntityTypeTest.forClass(ArmorStand.class),
+                    s -> s.getTags().contains(CARRIER_TAG) && !live.contains(s))) {
+                stand.removeTag(CARRIER_TAG);
+                stand.ejectPassengers();
+                stand.discard();
+                LOG.info("Grab: removed a stale carrier stand at {}", stand.position());
+            }
+        }
+    }
+
+    /** Takes a held player off their stand and removes it. The tag comes off first, so the mount listener lets the dismount through. */
+    private static void endCarry(Held h) {
+        ArmorStand stand = h.carrier;
+        if (stand == null) return;
+        h.carrier = null;
+        stand.removeTag(CARRIER_TAG);
+        if (h.target.getVehicle() == stand) h.target.stopRiding();
+        stand.discard();
     }
 
     /** The loader's entity-interaction event, as a use of the holding hand (empty) on the target: cancelled means a claim or protection mod said no. */
@@ -550,7 +632,12 @@ public final class Grab {
     }
 
     private static GrabRule.Target facts(ServerPlayer wearer, @Nullable Entity target) {
-        return facts(wearer, target, target != null && heldByAnyone(target));
+        return facts(wearer, target, target != null && (heldByAnyone(target) || target instanceof ServerPlayer p && holding(p)));
+    }
+
+    /** A player on a carrier stand is held, so cannot hold anyone: no Grab for them ({@link #wearerRefusal}). */
+    private static boolean carried(Player player) {
+        return player.getVehicle() instanceof ArmorStand stand && stand.getTags().contains(CARRIER_TAG);
     }
 
     /** What {@code wearer}'s side knows of {@code target} for {@link GrabRule#check}; {@code held}: some wearer holds it. */
@@ -836,6 +923,9 @@ public final class Grab {
         Held h = HOLDS.remove(wearer.getUUID());
         if (h == null) return false;
         if (h.heavy) heavySpeed(wearer, false);
+        if (h.carrier != null) LOG.info("Grab: {} let go of {} after {} ticks ({})", wearer.getName().getString(), h.target.getName().getString(),
+                wearer.tickCount - h.startedTick, why);
+        endCarry(h);
         if (h.ship != null) {
             if (h.ship.alive()) h.ship.velocity(velocity == null ? Vec3.ZERO : velocity.scale(20), Vec3.ZERO);
             if (velocity == null && h.ship.alive() && h.level == wearer.level())
@@ -932,6 +1022,7 @@ public final class Grab {
     }
 
     private static void tick(MinecraftServer server) {
+        if (server.getTickCount() % SWEEP_EVERY == 0) sweepCarriers(server);
         if (HOLDS.isEmpty()) return;
         for (Map.Entry<UUID, Held> e : new ArrayList<>(HOLDS.entrySet())) {
             ServerPlayer wearer = server.getPlayerList().getPlayer(e.getKey());
@@ -943,6 +1034,7 @@ public final class Grab {
             }
             if (h.ship != null && h.ship.alive() && !reweigh(wearer, h)) continue;
             String why = Hold.ends(status(wearer, h));
+            if (why == null && h.carrier != null && overTime(wearer, h)) why = "timeout";
             if (why != null) {
                 release(wearer, why, null);
                 continue;
@@ -955,7 +1047,8 @@ public final class Grab {
     }
 
     private static Hold.Status status(ServerPlayer wearer, Held h) {
-        boolean gone = h.ship != null ? !h.ship.alive() : h.target.isRemoved() || !h.target.isAlive() || h.target.isPassenger();
+        boolean gone = h.ship != null ? !h.ship.alive()
+                : h.target.isRemoved() || !h.target.isAlive() || (h.carrier != null ? h.carrier.isRemoved() : h.target.isPassenger());
         Level level = h.ship != null ? h.level : h.target.level();
         boolean full = h.arm.uses(InteractionHand.MAIN_HAND) && !wearer.getMainHandItem().isEmpty()
                 || h.arm.uses(InteractionHand.OFF_HAND) && !wearer.getOffhandItem().isEmpty();
@@ -981,11 +1074,17 @@ public final class Grab {
             h.centre = Hold.point(eye, look, yaw, t.getBbWidth(), t.getBbHeight(), side, d);
             to = Hold.sweep(level, t, Hold.place(level, t, h.centre.subtract(0, t.getBbHeight() / 2, 0)));
         }
-        t.setPos(to.x, to.y, to.z);
+        if (h.carrier != null) {
+            if (t.getVehicle() != h.carrier) t.startRiding(h.carrier, true);
+            h.carrier.setPos(to.x, to.y, to.z);
+            ((ServerLevel) level).getChunkSource().broadcast(h.carrier, new ClientboundTeleportEntityPacket(h.carrier));
+        } else {
+            t.setPos(to.x, to.y, to.z);
+            if (t instanceof Mob mob) mob.getNavigation().stop();
+            ((ServerLevel) level).getChunkSource().broadcast(t, new ClientboundTeleportEntityPacket(t));
+        }
         t.setDeltaMovement(Vec3.ZERO);
         t.resetFallDistance();
-        if (t instanceof Mob mob) mob.getNavigation().stop();
-        ((ServerLevel) level).getChunkSource().broadcast(t, new ClientboundTeleportEntityPacket(t));
         SENT.put(t, t.position());
         far(wearer, h, t.getBoundingBox().getCenter());
         if (h.placeTo != null && h.placeTicks >= SetDown.CARRY_TICKS) release(wearer, "release", null);
