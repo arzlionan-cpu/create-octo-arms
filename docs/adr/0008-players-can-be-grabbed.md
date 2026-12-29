@@ -7,7 +7,7 @@ Until now a Grab never takes a player: a held mob is Pinned (no attacks, no AI) 
 have no such state. Some servers want to carry a friend, a captive or a mob-free build partner. We propose letting the Grab take any
 player, with the held player free to attack and use items while held.
 
-A held player rides an invisible, zero-size armor stand (tag `tentaworks_carrier`) that the server moves each tick. A player's own
+A held player rides an invisible armor stand (tag `tentaworks_carrier`) that the server moves each tick. A player's own
 position is driven by their client, so a plain position would be overwritten each tick; a ride is kept by the game.
 
 ## Consequences

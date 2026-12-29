@@ -551,15 +551,16 @@ public final class Grab {
     }
 
     /**
-     * A held player rides an invisible, zero-size armor stand that the server moves each tick ({@link #holdMob}). A player's own
+     * A held player rides an invisible armor stand that the server moves each tick ({@link #holdMob}). A player's own
      * position is driven by their client, so a plain position would be overwritten; a ride is kept by the game, and the player can
-     * still attack and use items while riding. The stand is a marker: no hitbox, invulnerable, no gravity.
+     * still attack and use items while riding. The stand is invisible, invulnerable, without gravity and without physics. Its
+     * riding offset is subtracted when it is placed, so the rider's feet stay at the target's feet.
      */
     private static ArmorStand carrier(ServerPlayer wearer, Entity target) {
         ArmorStand stand = new ArmorStand(EntityType.ARMOR_STAND, wearer.level());
-        stand.setPos(target.position());
+        stand.setPos(target.getX(), target.getY() - stand.getPassengersRidingOffset(), target.getZ());
         stand.setInvisible(true);
-        stand.setMarker(true);
+        stand.setNoPhysics(true);
         stand.setNoGravity(true);
         stand.setNoBasePlate(true);
         stand.setInvulnerable(true);
@@ -1076,7 +1077,7 @@ public final class Grab {
         }
         if (h.carrier != null) {
             if (t.getVehicle() != h.carrier) t.startRiding(h.carrier, true);
-            h.carrier.setPos(to.x, to.y, to.z);
+            h.carrier.setPos(to.x, to.y - h.carrier.getPassengersRidingOffset(), to.z);
             ((ServerLevel) level).getChunkSource().broadcast(h.carrier, new ClientboundTeleportEntityPacket(h.carrier));
         } else {
             t.setPos(to.x, to.y, to.z);
