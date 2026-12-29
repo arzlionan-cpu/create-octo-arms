@@ -34,7 +34,6 @@ public final class Carrier extends Entity {
 
     /** Puts {@code player} on a new Carrier where they are, or null when something refuses the ride. */
     static Carrier take(ServerPlayer player) {
-        if (player.isSleeping()) player.stopSleepingInBed(true, true);
         Carrier carrier = new Carrier(TentaworksEntities.CARRIER.get(), player.level());
         carrier.setPos(player.position());
         if (!player.level().addFreshEntity(carrier)) return null;
@@ -65,7 +64,7 @@ public final class Carrier extends Entity {
         released = true;
         for (Entity rider : getPassengers()) {
             rider.stopRiding();
-            if (rider instanceof ServerPlayer player && player.getVehicle() != this && player.isAlive() && !player.hasDisconnected()) {
+            if (rider instanceof ServerPlayer player && player.getVehicle() != this && player.isAlive()) {
                 player.connection.send(new ClientboundSetPassengersPacket(this));
                 player.connection.teleport(getX(), getY(), getZ(), player.getYRot(), player.getXRot());
             }
