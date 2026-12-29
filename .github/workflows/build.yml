@@ -24,7 +24,16 @@ jobs:
           distribution: temurin
           java-version: ${{ steps.java.outputs.version }}
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
-      - run: ./gradlew build --no-daemon
+      - name: Build
+        run: |
+          set -o pipefail
+          ./gradlew build --no-daemon 2>&1 | tee build.log
+      - name: Show the errors of a failed build
+        if: failure()
+        run: |
+          grep -E -A3 "error:|FAILED|What went wrong|Caused by" build.log | head -80 | while IFS= read -r line; do
+            echo "::error::${line}"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tentaworks-jar
