@@ -276,5 +276,7 @@
   "tentaworks.stats.reach": "Reach:",
   "tentaworks.stats.reach.value": "%s blocks",
   "tentaworks.stats.top_speed": "Top Speed:",
-  "tentaworks.stats.top_speed.value": "%s b/s"
+  "tentaworks.stats.top_speed.value": "%s b/s",
+  "key.tentaworks.grapple": "Grapple (Rig)",
+  "tentaworks.configuration.air.grapple": "Grapple: Air per shot"
 }

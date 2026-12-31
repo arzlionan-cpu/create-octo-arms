@@ -169,7 +169,11 @@ public final class RigClient {
             }
             if (jumpPressed && onJumpPress(player, settings)) input.jumping = false;
         }
-        if (state == RigState.STOWED) return;
+        while (TentaworksKeys.GRAPPLE.consumeClick()) GrappleClient.press(player, state);
+        if (state == RigState.STOWED) {
+            GrappleClient.end();
+            return;
+        }
 
         boolean control = state.carries() && Rides.controlHold();
         boolean up = input.jumping && !control, down = input.shiftKeyDown && !control;
@@ -218,6 +222,10 @@ public final class RigClient {
             return;
         }
 
+        // a pull is a Falling move for this tick only: the Rig's own state stays as it was (see the end of the tick)
+        Vec3 pull = GrappleClient.pull(player, body, step);
+        RigState kept = state;
+        if (pull != null) state = RigState.FALLING;
         if (state.carries() && player.isFallFlying()) player.stopFallFlying();
         Vec3 shift = state.carries() ? shipMove : Vec3.ZERO;
         Vec3 carry = tracked ? Vec3.ZERO : shift;
@@ -263,7 +271,11 @@ public final class RigClient {
             }
             case FALLING -> {
                 motion = player.getDeltaMovement();
-                Vec3 catchAt = noRegrab || worn ? null : Grips.firstHeld(level, player, motion, reach, heldBuild);
+                if (pull != null) {
+                    motion = pull;
+                    player.setDeltaMovement(motion);
+                }
+                Vec3 catchAt = pull != null || noRegrab || worn ? null : Grips.firstHeld(level, player, motion, reach, heldBuild);
                 if (catchAt != null) {
                     motion = catchAt;
                     player.setDeltaMovement(motion);
@@ -280,6 +292,7 @@ public final class RigClient {
         Tentacles wire = GAIT.wire();
         RigVisuals.local(player, state, wire);
         PacketDistributor.sendToServer(new RigMotionPacket(state, motion, wire));
+        if (pull != null) state = kept;
     }
 
     private static boolean onJumpPress(LocalPlayer player, RigSettings settings) {

@@ -3,6 +3,7 @@ package dev.tentaworks.network;
 import dev.tentaworks.client.ActuatorClient;
 import dev.tentaworks.client.RigClient;
 import dev.tentaworks.rig.Grab;
+import dev.tentaworks.rig.Grapple;
 import dev.tentaworks.rig.RigServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -20,6 +21,8 @@ public final class TentaworksNetwork {
                 (p, ctx) -> RigSettingsPacket.handle((ServerPlayer) ctx.player(), p));
         registrar.playToServer(RigGrabPacket.TYPE, RigGrabPacket.STREAM_CODEC,
                 (p, ctx) -> Grab.onPacket((ServerPlayer) ctx.player(), p));
+        registrar.playToServer(GrapplePacket.TYPE, GrapplePacket.STREAM_CODEC,
+                (p, ctx) -> Grapple.onFire((ServerPlayer) ctx.player(), p));
         registrar.playToServer(ActuatorFurlPacket.TYPE, ActuatorFurlPacket.STREAM_CODEC,
                 (p, ctx) -> ActuatorFurlPacket.handle((ServerPlayer) ctx.player(), p));
         registrar.playToClient(RigStatePacket.TYPE, RigStatePacket.STREAM_CODEC,

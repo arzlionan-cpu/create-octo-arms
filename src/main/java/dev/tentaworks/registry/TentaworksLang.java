@@ -127,6 +127,7 @@ public final class TentaworksLang {
         REGISTRATE.addRawLang("key.tentaworks.toggle", "Toggle Tentacle Rig (key-only mode)");
         REGISTRATE.addRawLang("key.tentaworks.grab", "Grab (Actuators)");
         REGISTRATE.addRawLang("key.tentaworks.furl", "Furl Actuators (on/off)");
+        REGISTRATE.addRawLang("key.tentaworks.grapple", "Grapple (Rig)");
 
         REGISTRATE.addRawLang("tentaworks.stats.air", "Air:");
         REGISTRATE.addRawLang("tentaworks.stats.air.value", "%s / %s");
@@ -209,6 +210,7 @@ public final class TentaworksLang {
         REGISTRATE.addRawLang(cfg + "air.farUse", "Far Use: Air per action");
         REGISTRATE.addRawLang(cfg + "air.grab", "Grab: ticks per Air");
         REGISTRATE.addRawLang(cfg + "air.throw", "Throw: Air per Throw");
+        REGISTRATE.addRawLang(cfg + "air.grapple", "Grapple: Air per shot");
         REGISTRATE.addRawLang(cfg + "air.dualWield", "Dual Wield: Air per action");
         REGISTRATE.addRawLang(cfg + "farUse", "Far Use");
         REGISTRATE.addRawLang(cfg + "farUse.players", "Far Use on players");

@@ -23,6 +23,8 @@ public final class TentaworksKeys {
             KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
     public static final KeyMapping GRAB = new KeyMapping("key." + TentaworksIds.MOD_ID + ".grab",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.KEY_V, CATEGORY);
+    public static final KeyMapping GRAPPLE = new KeyMapping("key." + TentaworksIds.MOD_ID + ".grapple",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.KEY_X, CATEGORY);
     public static final KeyMapping FURL = new KeyMapping(ActuatorFurlPacket.KEY, KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
 
     private TentaworksKeys() {
@@ -33,6 +35,7 @@ public final class TentaworksKeys {
         event.register(SETTINGS);
         event.register(TOGGLE);
         event.register(GRAB);
+        event.register(GRAPPLE);
         event.register(FURL);
     }
 }
