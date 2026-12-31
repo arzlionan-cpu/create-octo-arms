@@ -22,6 +22,8 @@ public final class GrappleClient {
     private static final int MAX_TICKS = 60;
     /** Blocks from the anchor at which the pull ends, so the tentacles catch the block. */
     private static final double ARRIVED = 1.2;
+    /** The pull's speed against the wearer's walking speed: a sprint is 1.3, so the pull is faster than running. */
+    private static final double PULL_FACTOR = 1.5;
     @Nullable
     private static Vec3 anchor;
     private static int ticks;
@@ -42,7 +44,7 @@ public final class GrappleClient {
         PacketDistributor.sendToServer(new GrapplePacket(anchor));
     }
 
-    /** This tick's pull toward the anchor, at most {@code step} blocks, or null when no pull runs. */
+    /** This tick's pull toward the anchor, at most {@code step} x {@link #PULL_FACTOR} blocks, or null when no pull runs. */
     @Nullable
     public static Vec3 pull(LocalPlayer player, Vec3 body, double step) {
         if (anchor == null) return null;
@@ -54,7 +56,7 @@ public final class GrappleClient {
             end();
             return null;
         }
-        return to.scale(Math.min(step, d) / d);
+        return to.scale(Math.min(step * PULL_FACTOR, d) / d);
     }
 
     /** The pull is over (the key let go, the Rig stowed, or the anchor reached). */
